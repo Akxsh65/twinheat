@@ -30,6 +30,32 @@ operator, so Lemma 2 still applies. The rest of this page is what the literature
 
 ---
 
+## 0a · Reduced scope (proposed 2026-12-08; this replaces §8's tiers)
+
+The full plan below is too large for weeks 8 to 12. The reduced scope keeps only what reuses
+existing TwinHeat pieces, needs no contract change and no GPU, and can be shown end to end.
+Everything else in §2 to §8 becomes future work (`docs/future_work.md`).
+
+| Keep | What | Status |
+|---|---|---|
+| Faults | F1 vias, F3 fan off / fouling, F4 heat-sink loss, F5 power drift (`health/faults.py`) | done (PR #88) |
+| Detection | certified residual + conformal p-value (`health/detect.py`) on a fixed, simple sensor set | core done; sensor set and experiment to do |
+| Isolation | after an alarm, solve the few candidate faults on that board (one per fault type and location, a few dozen at most) and keep those consistent with the readings. Lemma M gives a free elimination: if any sensor reads *lower* than certified healthy, no monotone fault (F3/F4/F5) can explain it, so only F1 remains. | to do; CPU, batched GPU timing optional |
+| One experiment | false alarms ≤ α on healthy boards (HM1); certification removes surrogate-caused false alarms (HM2); detection rate per fault and severity (HM3, curves); isolation accuracy | to do |
+| Viewer | a health panel in replay mode, read from an offline JSON: sensor dots, alarm badge, the isolated fault highlighted | to do (G) |
+
+**Cut (future work):** DC physics, damage maps / RUL, moisture and CAF, online drift detection,
+neural fault classifier, sensor-FNO, contracts v1.1 (F2, F6, F7, new messages), hardware.
+
+**Decisions still needed (small):** sensor cells (layer, y, x), sensor noise σ (from a datasheet in
+`docs/refs/`), one severity per fault type for the experiment, α, and the score that maps ρ to a
+scalar.
+
+**Time:** about 1 to 1.5 weeks of calendar time once those are decided, so it can finish before the
+week-10 freeze (27 Dec).
+
+---
+
 ## 1 · Literature review
 
 ### 1.1 What PHM for electronics is, and where TwinHeat sits

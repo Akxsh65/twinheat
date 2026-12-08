@@ -529,3 +529,6 @@ in a verdict.
   F2/F6, `sensor_frame` and `health` messages; three signatures); the power-net sampler change
   for DC physics; whether the hardware decision of 2026-11-13 is reopened for a sensor rig.
 - **Owners:** N (faults, Lemma M, isolation), M (detection, sensors, models), G (viewer).
+- **Reduced scope (proposed the same day):** only faults F1/F3/F4/F5, detection, candidate-fault
+  isolation, one experiment and a replay-mode viewer panel; no contract change, no GPU needed.
+  Everything else is future work. See `docs/health_monitoring_plan.md` §0a.
