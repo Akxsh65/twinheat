@@ -510,3 +510,22 @@ in a verdict.
 - **E14 scope:** traces are computed for the designs G5 audits at the frozen p (E14 replays only
   G5 at that p). G5's coin is label-independent (constant p), checked by computing the set from
   the coin alone and from the replay; one trace serves every ε_S of the sweep and both τ configs.
+
+## Health monitoring component, proposed 2026-12-08 (all three to confirm)
+- **Proposal:** add PCB health monitoring as an extension on its own tag (`v3.1-health`) and its
+  own frozen config, without touching E7–E16 or `frozen.yaml`. Plan and literature review:
+  `docs/health_monitoring_plan.md`. A new top-level package `health/` needs a CLAUDE.md §3 PR.
+- **Started (branch `m/health-week8`):** `health/faults.py` (F1, F3, F4, F5: only the faults
+  the v1.0 board record can already express, so no contract change) and `health/detect.py`
+  (certified residual, conformal p-value). Tests: `tests/test_health_faults.py`,
+  `tests/test_health_detect.py`.
+- **Lemma M (draft, N to check, CLAUDE.md §0 rule 9):** if A − A' is diagonal and ≥ 0, A' is a
+  nonsingular M-matrix, and b' ≥ b ≥ 0, then θ' ≥ θ in every cell. Hypotheses checked exactly
+  on assembled matrices for fan_off, convection_fouled, heat_sink_lost, chip_power_drift;
+  the conclusion is checked on direct solves. F1 (vias) changes off-diagonals and is excluded.
+- **Open, not decided here:** fault severity ranges; sensor count, layout, noise model (needs a
+  sensor datasheet in `docs/refs/`); the detection score that maps ρ to a scalar; alarm α;
+  whether powers are known telemetry or nuisance parameters; contracts v1.1 (`faults` field,
+  F2/F6, `sensor_frame` and `health` messages; three signatures); the power-net sampler change
+  for DC physics; whether the hardware decision of 2026-11-13 is reopened for a sensor rig.
+- **Owners:** N (faults, Lemma M, isolation), M (detection, sensors, models), G (viewer).
