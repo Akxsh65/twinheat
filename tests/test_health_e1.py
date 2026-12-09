@@ -18,7 +18,8 @@ N = 16
 CFG = {
     "health_config_version": "0", "provisional": True, "grid_N": N,
     "sensors": [[0, y, x] for y in (2, 8, 13) for x in (2, 8, 13)] + [[3, 4, 4], [3, 11, 11]],
-    "sensor_noise_K": 0.05, "alpha": 0.1, "score": "max_whitened", "tau_v_K": 0.1,
+    "sensor_noise_K": 0.05, "alpha": 0.1, "score": "max_whitened",
+    "via_array_sensors": "L4_centre", "tau_v_K": 0.1,
     "severities": {"via_array_degraded": 0.1, "convection_fouled": 0.6, "chip_power_drift": 1.5},
 }
 

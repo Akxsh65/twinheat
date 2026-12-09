@@ -55,6 +55,7 @@ class HealthConfig(_Model):
     sensor_noise_K: float | None = None
     alpha: float | None = None
     score: Literal["max_whitened"] | None = None
+    via_array_sensors: Literal["none", "L4_centre"] | None = None
     tau_v_K: float | None = None
     severities: Severities = Severities()
 
@@ -99,7 +100,8 @@ class HealthConfig(_Model):
 
 def open_decisions(cfg: HealthConfig) -> list[str]:
     """Field paths still null in `cfg`, in file order."""
-    out = [k for k in ("grid_N", "sensors", "sensor_noise_K", "alpha", "score", "tau_v_K")
+    out = [k for k in ("grid_N", "sensors", "via_array_sensors", "sensor_noise_K", "alpha",
+                      "score", "tau_v_K")
            if getattr(cfg, k) is None]
     out += [f"severities.{k}" for k in Severities.model_fields
             if getattr(cfg.severities, k) is None]

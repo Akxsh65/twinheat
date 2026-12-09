@@ -559,3 +559,11 @@ in a verdict.
   were detected on most frames. This is risk R3 of the plan (heat moving between layers barely
   shows on a fixed surface grid). The layout decision should weigh it: for example, a sensor near
   each via array would be a per-design layout.
+- **Addendum, same day (user's instruction): sensors under via arrays.** `via_array_sensors:
+  L4_centre` adds one L4 sensor directly under the centre of each via array
+  (`health.sensors.board_cells`; mm → cell by `data.raster.cell_of_point`, the one conversion
+  point, CLAUDE.md §0 rule 6). L4 because on L1 the array lies under the chip package. The layout
+  is now per board (fixed grid plus 0–4 sensors). Calibration and test boards are still i.i.d.
+  draws, so the conformal guarantee is unchanged. In the same 256² development run (not
+  reportable), via-array degradation was detected on a clear minority of frames instead of almost
+  none. It is still the hardest fault; the other fault types were unchanged.

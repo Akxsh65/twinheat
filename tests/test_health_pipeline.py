@@ -29,6 +29,7 @@ COMPLETE = {
     "sensor_noise_K": 0.05,
     "alpha": 0.1,
     "score": "max_whitened",
+    "via_array_sensors": "none",
     "tau_v_K": 0.1,
     "severities": {"via_array_degraded": 0.25, "convection_fouled": 0.5,
                    "chip_power_drift": 1.5},
@@ -65,6 +66,7 @@ def test_a_complete_config_loads(tmp_path):
     ("sensor_noise_K", 0.0, "sensor_noise_K"),
     ("alpha", 1.0, "alpha"),
     ("score", "mean", "score"),
+    ("via_array_sensors", "L1", "via_array_sensors"),
     ("tau_v_K", -1.0, "tau_v_K"),
     ("severities", {"via_array_degraded": 1.0, "convection_fouled": 0.5,
                     "chip_power_drift": 1.5}, "via_array_degraded"),
@@ -178,3 +180,47 @@ def test_provisional_flag_is_required(tmp_path):
     d = {k: v for k, v in COMPLETE.items() if k != "provisional"}
     with pytest.raises(hconfig.HealthConfigError, match="provisional"):
         hconfig.load(_write(tmp_path, d))
+
+
+# ---------------------------------------------------------------- sensors at via arrays
+
+def test_cell_of_point_maps_mm_to_cells():
+    from data.raster import cell_of_point
+    assert cell_of_point(0.0, 0.0, SPEC, 256) == (0, 0)
+    assert cell_of_point(100.0, 100.0, SPEC, 256) == (255, 255)  # the NE corner is in the grid
+    assert cell_of_point(50.0, 25.0, SPEC, 256) == (64, 128)     # (iy, ix); boundary -> NE cell
+    assert cell_of_point(0.2, 0.5, SPEC, 256) == (1, 0)
+    with pytest.raises(ValueError, match="outside"):
+        cell_of_point(100.5, 3.0, SPEC, 256)
+
+
+def test_board_cells_add_one_l4_sensor_under_each_via_array():
+    from health.sensors import board_cells
+    rec = {"via_arrays": [{"x0": 40, "y0": 40, "w": 10, "h": 8, "density_per_mm2": 0.5},
+                          {"x0": 10, "y0": 60, "w": 6, "h": 6, "density_per_mm2": 0.3}]}
+    base = [(0, 128, 128), (3, 85, 85)]
+    cells = board_cells(rec, base, "L4_centre", SPEC, 256)
+    assert cells[:2] == base
+    from data.raster import cell_of_point
+    assert cells[2:] == [(3, *cell_of_point(45, 44, SPEC, 256)),
+                         (3, *cell_of_point(13, 63, SPEC, 256))]
+    assert board_cells(rec, base, "none", SPEC, 256) == base
+
+
+def test_board_cells_skip_duplicates():
+    from data.raster import cell_of_point
+    from health.sensors import board_cells
+    rec = {"via_arrays": [{"x0": 40, "y0": 40, "w": 10, "h": 8, "density_per_mm2": 0.5}] * 2}
+    c = (3, *cell_of_point(45, 44, SPEC, 256))
+    assert board_cells(rec, [c], "L4_centre", SPEC, 256) == [c]
+
+
+def test_board_cells_rejects_an_unknown_mode():
+    from health.sensors import board_cells
+    with pytest.raises(ValueError, match="via_array_sensors"):
+        board_cells({"via_arrays": []}, [(0, 0, 0)], "L1", SPEC, 256)
+
+
+def test_repo_config_puts_sensors_under_via_arrays():
+    cfg = hconfig.load(ROOT / "config" / "health.yaml")
+    assert cfg.via_array_sensors == "L4_centre"

@@ -31,6 +31,11 @@ sensors:
   - [3, 170, 85]
   - [3, 170, 170]
 
+# plus one sensor on L4 directly under the centre of each via array (per-board: the count varies);
+# "none" for the fixed grid only. On L1 the array lies under the chip package. Added 2026-12-09
+# at the user's instruction after via faults went undetected with the fixed grid alone.
+via_array_sensors: L4_centre
+
 sensor_noise_K: 0.1   # frame-to-frame noise sigma; see decisions.md (TMP117-class sensor)
 alpha: 0.05           # per-frame false-alarm level of the detector
 score: max_whitened   # max_j rho_j / sigma (health/detect.frame_score)

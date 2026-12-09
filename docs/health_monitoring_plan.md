@@ -67,6 +67,7 @@ week-10 freeze (27 Dec).
 - [x] 10. Viewer health panel (`viewer/src/health.js`, written for G to review; not yet checked in a headset)
 - [x] 11. CLAUDE.md §3 and `docs/future_work.md` updated
 - [~] 12. `config/health.yaml` filled with **provisional** values (2026-12-09, decisions.md); owners to confirm and set `provisional: false`
+- [x] 12a. Sensors under each via array (`via_array_sensors: L4_centre`, per-board layout)
 - [ ] 13. Reported run on a tagged commit, figure with footer
 - [ ] 14. PR review by N and M, merge
 

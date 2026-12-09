@@ -40,7 +40,7 @@ import numpy as np
 from contracts.validate import validate
 from twinheat import spec as specmod
 
-__all__ = ["Raster", "rasterise", "transform_array"]
+__all__ = ["Raster", "cell_of_point", "rasterise", "transform_array"]
 
 ROOT = Path(__file__).resolve().parents[1]
 _V1 = specmod.load(ROOT / "config" / "spec_v1.yaml")
@@ -274,6 +274,20 @@ def rasterise(record: dict[str, Any], spec: specmod.SpecV2, N: int) -> Raster:
         t_cu=_frozen(np.array(oz, dtype=np.float64) * T_CU_1OZ),
         k_fr4_xy=float(st["k_fr4_xy"]), N=n, dx=dx,
     )
+
+
+def cell_of_point(x_mm: float, y_mm: float, spec: specmod.SpecV2, N: int) -> tuple[int, int]:
+    """(iy, ix) of the N x N cell containing the point (x_mm, y_mm) (record units: mm, origin at
+    the lower-left corner). Cell i covers [i·Δx, (i+1)·Δx); a point on a cell boundary belongs to
+    the cell to its north / east, and the board's north / east edge to the last cell.
+    ValueError for a point outside the board. Used to place sensors (health/sensors.py).
+    """
+    n = _check_n(N)
+    L_mm = spec.geometry.L.value * 1e3
+    for name, v in (("x_mm", x_mm), ("y_mm", y_mm)):
+        if not (math.isfinite(v) and 0 <= v <= L_mm):
+            raise ValueError(f"{name} = {v} is outside the board [0, {L_mm}] mm")
+    return min(n - 1, math.floor(y_mm * n / L_mm)), min(n - 1, math.floor(x_mm * n / L_mm))
 
 
 def transform_array(raster: Raster, sym: int) -> Raster:

@@ -10,12 +10,34 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
+from typing import Any
 
 import numpy as np
 
-__all__ = ["check_cells", "measure", "read"]
+__all__ = ["VIA_ARRAY_SENSOR_MODES", "board_cells", "check_cells", "measure", "read"]
 
 Cell = tuple[int, int, int]
+VIA_ARRAY_SENSOR_MODES = ("none", "L4_centre")
+
+
+def board_cells(record: dict[str, Any], base: Sequence[Cell], mode: str, spec: Any,
+                n: int) -> list[Cell]:
+    """This board's sensor cells: the fixed `base` layout, then for mode "L4_centre" one sensor on
+    L4 (layer 3) at the centre of each via array (record mm, converted by
+    data.raster.cell_of_point). A cell already in the list is not added twice. L4 because on L1
+    the array lies under the chip package, where no sensor can be mounted.
+    """
+    if mode not in VIA_ARRAY_SENSOR_MODES:
+        raise ValueError(f"via_array_sensors must be one of {VIA_ARRAY_SENSOR_MODES}, "
+                         f"got {mode!r}")
+    cells = [tuple(int(v) for v in c) for c in base]
+    if mode == "L4_centre":
+        from data.raster import cell_of_point
+        for a in record["via_arrays"]:
+            c = (3, *cell_of_point(a["x0"] + a["w"] / 2, a["y0"] + a["h"] / 2, spec, n))
+            if c not in cells:
+                cells.append(c)
+    return cells
 
 
 def check_cells(cells: Sequence[Cell], shape: tuple[int, int, int]) -> np.ndarray:

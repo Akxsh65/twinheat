@@ -12,6 +12,8 @@ Every value in config/health.yaml must be decided first (the loader refuses null
 rebuilt from its record at the config's grid_N:
   θ₀      healthy field, PyAMG-GMRES to a true relative residual 1e-10 (CLAUDE.md §6.4)
   ref     Lemma 2(c) certificate on θ₀ (health.detect.certify_reference); max w must be ≤ τ_v
+  sensors the config's fixed layout plus, with via_array_sensors: L4_centre, one L4 sensor
+          under each via array (health.sensors.board_cells), so the count varies by board
   frames  readings = noise-free sensor values + N(0, σ²) (health.sensors), seeded per board
 The first --n-cal boards are calibration boards (healthy frames only); the rest are test boards.
 Boards are i.i.d. draws, so the two sets are exchangeable (the conformal assumption).
@@ -93,13 +95,14 @@ def board_job(args: tuple) -> dict[str, Any]:
         lower_side_threshold,
         monotone_excluded,
     )
-    from health.sensors import read
+    from health.sensors import board_cells, read
     from solvers.fvm import assemble_board
     from twinheat import spec as specmod
 
     cfg = HealthConfig.model_validate(cfg_d)
     spec = specmod.load(ROOT / "config" / "spec_v2.yaml")
-    n, cells, sigma = cfg.grid_N, cfg.sensors, cfg.sensor_noise_K
+    n, sigma = cfg.grid_N, cfg.sensor_noise_K
+    cells = board_cells(rec, cfg.sensors, cfg.via_array_sensors, spec, n)
     rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([seed, i])))
     solve = _solver(spec, n)
     A, b = assemble_board(spec, rasterise(rec, spec, n), rec["dirichlet_edges"])
@@ -119,6 +122,7 @@ def board_job(args: tuple) -> dict[str, Any]:
         return Yn, cert, raw
 
     out: dict[str, Any] = {"i": i, "role": role, "id": rec["id"], "w_max": float(ref.w.max()),
+                           "n_sensors": len(cells),
                            "mu_err_sensors": float(np.abs(mu_s - read(theta0, cells)).max())}
     if role == "cal":
         _, out["cert"], out["raw"] = scores(read(theta0, cells), frames)
@@ -408,6 +412,7 @@ def _replay(args, cfg, boards, results, info) -> None:
     from health.detect import certify_reference
     from health.export import replay, write_replay
     from health.isolate import candidate_readings, lower_side_threshold
+    from health.sensors import board_cells
     from solvers.fvm import assemble_board
     from twinheat import spec as specmod
 
@@ -416,17 +421,18 @@ def _replay(args, cfg, boards, results, info) -> None:
     cal = np.concatenate([r["cert"] for r in results if r["role"] == "cal"])
     for i in range(args.n_cal, len(boards)):
         rec = boards[i][0]
-        names, Y = candidate_readings(rec, cfg.severities.model_dump(), cfg.sensors, solve)
+        cells = board_cells(rec, cfg.sensors, cfg.via_array_sensors, spec, cfg.grid_N)
+        names, Y = candidate_readings(rec, cfg.severities.model_dump(), cells, solve)
         ks = [k for k in range(1, len(names)) if names[k]["type"] == args.replay_fault]
         if not ks:
             continue
         A, b = assemble_board(spec, rasterise(rec, spec, cfg.grid_N), rec["dirichlet_edges"])
         ref = certify_reference(A, b, solve(rec), **_cert_opts(args))
         rng = np.random.Generator(np.random.PCG64(np.random.SeedSequence([args.seed, i, 1])))
-        data = replay(rec, ref, cfg.sensors, sigma=cfg.sensor_noise_K, alpha=cfg.alpha,
+        data = replay(rec, ref, cells, sigma=cfg.sensor_noise_K, alpha=cfg.alpha,
                       cal_scores=cal, names=names, Y=Y, fault_index=ks[0],
                       n_frames=args.replay_frames, onset=args.replay_frames // 2, rng=rng,
-                      threshold=lower_side_threshold(len(cfg.sensors), cfg.alpha), solve=solve,
+                      threshold=lower_side_threshold(len(cells), cfg.alpha), solve=solve,
                       provenance={**info, "board_index": i})
         write_replay(args.replay_out, data)
         return
