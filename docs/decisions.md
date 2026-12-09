@@ -567,3 +567,6 @@ in a verdict.
   draws, so the conformal guarantee is unchanged. In the same 256² development run (not
   reportable), via-array degradation was detected on a clear minority of frames instead of almost
   none. It is still the hardest fault; the other fault types were unchanged.
+- **Confirmed 2026-12-09 by the team (N, M, G):** the values above stand; `provisional: false`.
+  Reported E1 settings: --n-cal 300 --frames 50 --seed 0 --workers 32, z and w0 by AMG-CG x60
+  (as E13), test split of dataset v1, FNO-ensemble μ (stage ft256).

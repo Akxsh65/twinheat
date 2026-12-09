@@ -7,7 +7,7 @@
 #
 # Units: K for temperatures (rise above ambient), cells for sensor positions.
 health_config_version: "0"
-provisional: true
+provisional: false
 
 grid_N: 256           # the main model's grid (CLAUDE.md §7.3)
 
