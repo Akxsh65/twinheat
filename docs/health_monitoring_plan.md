@@ -61,10 +61,10 @@ week-10 freeze (27 Dec).
 - [x] 4. `config/health.yaml` holding only the open decisions + validated loader (`health/config.py`)
 - [x] 5. Sensor model (`health/sensors.py`)
 - [x] 6. Detector pipeline: certified reference field, frame score, false-alarm test (`health/detect.py`)
-- [ ] 7. Candidate-fault isolation + Lemma M elimination (`health/isolate.py`)
-- [ ] 8. Experiment script HM1–HM3 + isolation accuracy, smoke-tested (`experiments/health_e1.py`)
-- [ ] 9. Replay JSON exporter for the viewer (`health/export.py`)
-- [ ] 10. Viewer health panel (G, `viewer/src/health.js`)
+- [x] 7. Candidate-fault isolation + Lemma M elimination (`health/isolate.py`)
+- [x] 8. Experiment script HM1–HM3 + isolation accuracy, smoke-tested (`experiments/health_e1.py`)
+- [x] 9. Replay JSON exporter for the viewer (`health/export.py`)
+- [x] 10. Viewer health panel (`viewer/src/health.js`, written for G to review; not yet checked in a headset)
 - [x] 11. CLAUDE.md §3 and `docs/future_work.md` updated
 - [ ] 12. Team decisions filled into `config/health.yaml` (sensors, σ, severities, α, score, τ_v)
 - [ ] 13. Reported run on a tagged commit, figure with footer
