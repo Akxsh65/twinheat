@@ -16,7 +16,7 @@ from health.detect import conformal_p_value, conformal_p_values
 N = 16
 # Test-only values: they exercise the code and are never reported (CLAUDE.md §0 rule 11).
 CFG = {
-    "health_config_version": "0", "grid_N": N,
+    "health_config_version": "0", "provisional": True, "grid_N": N,
     "sensors": [[0, y, x] for y in (2, 8, 13) for x in (2, 8, 13)] + [[3, 4, 4], [3, 11, 11]],
     "sensor_noise_K": 0.05, "alpha": 0.1, "score": "max_whitened", "tau_v_K": 0.1,
     "severities": {"via_array_degraded": 0.1, "convection_fouled": 0.6, "chip_power_drift": 1.5},
@@ -107,3 +107,13 @@ def test_board_bootstrap_upper_bound():
     u = health_e1.board_bootstrap_upper(one_bad, seed=0)
     assert 0.1 < u <= 0.4  # one board in ten alarms always: the pooled rate is 0.1, clustered
     assert health_e1.board_bootstrap_upper([np.zeros(10, bool)] * 5, seed=0) == 0.0
+
+
+def test_reported_mode_refuses_a_provisional_config(tmp_path, monkeypatch):
+    cfg = tmp_path / "health.yaml"
+    cfg.write_text(yaml.safe_dump(CFG), encoding="utf-8")
+    monkeypatch.setattr(health_e1, "_boards", lambda args, c: ([], "dataset", True))
+    with pytest.raises(health_e1.HealthE1Error, match="provisional"):
+        health_e1.main(["--config", str(cfg), "--source", "dataset", "--data", "d",
+                        "--mu-dir", "m", "--n-cal", "1", "--frames", "1", "--seed", "0",
+                        "--out", str(tmp_path / "o")])

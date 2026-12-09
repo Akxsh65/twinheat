@@ -1,20 +1,42 @@
 # Health monitoring, reduced scope (docs/health_monitoring_plan.md §0a). Read by health/config.py.
 #
-# Every null is an OPEN DECISION (docs/decisions.md, "Health monitoring component"). Nothing here is
-# a default: health/config.load refuses to run until every null is filled in, and each value
-# needs a line in docs/decisions.md (CLAUDE.md §0 rules 1 and 2).
+# PROVISIONAL values, filled in 2026-12-09 by Claude at the user's instruction ("sensible values
+# for now"); reasons in docs/decisions.md, "Health config, provisional values". Development runs
+# may use them; experiments/health_e1.py refuses a reported run until an owner confirms each
+# value and sets provisional: false (CLAUDE.md §0 rules 1, 2, 11).
 #
 # Units: K for temperatures (rise above ambient), cells for sensor positions.
 health_config_version: "0"
+provisional: true
 
-grid_N: null          # N at which the sensor cells below are given (256 for the main model)
-sensors: null         # list of [layer, y, x] cells (layer 0 = L1 ... 3 = L4; y 0 = S edge, x 0 = W)
-sensor_noise_K: null  # sensor noise sigma in K, from a sensor datasheet filed in docs/refs/
-alpha: null           # false-alarm level of the conformal detector, in (0, 1)
-score: null           # how rho is reduced to one number; proposed: "max_whitened" = max_j rho_j / sigma
-tau_v_K: null         # certified band of the healthy reference field (CLAUDE.md §8.1 gives "e.g. 0.1 K")
+grid_N: 256           # the main model's grid (CLAUDE.md §7.3)
 
-severities:           # one severity per fault type for the experiment (health/faults.py)
-  via_array_degraded: null  # remaining fraction of the array's via density, in [0, 1)
-  convection_fouled: null   # factor on h_top, h_bot and the forced zone, in (0, 1)
-  chip_power_drift: null    # factor on the chip's power, > 1
+# 13 surface-mounted sensors, outer layers only (no sensor can sit on L2/L3):
+#   L1 (top, layer 0): 3 x 3 grid at cells 42, 128, 213 (about 16.6, 50.2, 83.4 mm)
+#   L4 (bottom, layer 3): 2 x 2 grid at cells 85, 170 (about 33.4, 66.6 mm), offset from L1's,
+#   for faults that move heat between layers (via degradation)
+# Fixed positions, the same on every board (a monitoring layout, not a per-design one).
+sensors:
+  - [0, 42, 42]
+  - [0, 42, 128]
+  - [0, 42, 213]
+  - [0, 128, 42]
+  - [0, 128, 128]
+  - [0, 128, 213]
+  - [0, 213, 42]
+  - [0, 213, 128]
+  - [0, 213, 213]
+  - [3, 85, 85]
+  - [3, 85, 170]
+  - [3, 170, 85]
+  - [3, 170, 170]
+
+sensor_noise_K: 0.1   # frame-to-frame noise sigma; see decisions.md (TMP117-class sensor)
+alpha: 0.05           # per-frame false-alarm level of the detector
+score: max_whitened   # max_j rho_j / sigma (health/detect.frame_score)
+tau_v_K: 0.1          # certified band of the healthy reference (CLAUDE.md §8.1 example, D1 level)
+
+severities:           # one per fault type for the experiment (health/faults.py)
+  via_array_degraded: 0.25  # 75 % of an array's vias lost (cracked barrels)
+  convection_fouled: 0.7    # heat-transfer coefficients down 30 % (dust, degraded fan)
+  chip_power_drift: 1.2     # 20 % more dissipation in one chip (component ageing)

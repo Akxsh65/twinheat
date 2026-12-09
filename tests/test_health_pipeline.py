@@ -23,7 +23,7 @@ N = 24
 
 # Test-only values: they exercise the code and are never reported (CLAUDE.md §0 rule 11).
 COMPLETE = {
-    "health_config_version": "0",
+    "health_config_version": "0", "provisional": True,
     "grid_N": N,
     "sensors": [[0, 12, 12], [0, 4, 20], [3, 12, 12], [3, 20, 4]],
     "sensor_noise_K": 0.05,
@@ -43,13 +43,13 @@ def _write(tmp_path: Path, d: dict) -> Path:
 
 # --------------------------------------------------------------------------------- config
 
-def test_repo_config_loads_but_lists_every_open_decision():
-    cfg = hconfig.load(ROOT / "config" / "health.yaml", require_complete=False)
-    missing = hconfig.open_decisions(cfg)
-    assert set(missing) >= {"grid_N", "sensors", "sensor_noise_K", "alpha", "score", "tau_v_K",
-                            "severities.via_array_degraded"}
+def test_null_values_are_listed_as_open_decisions(tmp_path):
+    d = dict(COMPLETE, alpha=None, sensors=None,
+             severities={**COMPLETE["severities"], "via_array_degraded": None})
+    cfg = hconfig.load(_write(tmp_path, d), require_complete=False)
+    assert hconfig.open_decisions(cfg) == ["sensors", "alpha", "severities.via_array_degraded"]
     with pytest.raises(hconfig.HealthConfigError, match="open decisions"):
-        hconfig.load(ROOT / "config" / "health.yaml")
+        hconfig.load(_write(tmp_path, d))
 
 
 def test_a_complete_config_loads(tmp_path):
@@ -165,3 +165,16 @@ def test_frame_score_rejects_mismatched_cells():
     ref = certify_reference(A, b, theta)
     with pytest.raises(ValueError, match="readings"):
         frame_score(np.zeros(3), ref, [(0, 0, 0), (0, 1, 1)], sigma=0.05)
+
+
+def test_the_repo_config_is_complete_and_marked_provisional():
+    cfg = hconfig.load(ROOT / "config" / "health.yaml")
+    assert cfg.provisional is True  # placeholders until an owner confirms (docs/decisions.md)
+    assert cfg.grid_N == 256
+    assert {lay for lay, _, _ in cfg.sensors} <= {0, 3}  # surface-mounted: outer layers only
+
+
+def test_provisional_flag_is_required(tmp_path):
+    d = {k: v for k, v in COMPLETE.items() if k != "provisional"}
+    with pytest.raises(hconfig.HealthConfigError, match="provisional"):
+        hconfig.load(_write(tmp_path, d))

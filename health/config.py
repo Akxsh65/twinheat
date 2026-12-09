@@ -47,6 +47,9 @@ class Severities(_Model):
 
 class HealthConfig(_Model):
     health_config_version: str
+    # true while the values are placeholders not yet confirmed by their owner: development runs
+    # may use them, a reported run refuses them (experiments/health_e1.py)
+    provisional: bool
     grid_N: int | None = None
     sensors: list[tuple[int, int, int]] | None = None
     sensor_noise_K: float | None = None

@@ -532,3 +532,30 @@ in a verdict.
 - **Reduced scope (proposed the same day):** only faults F1/F3/F4/F5, detection, candidate-fault
   isolation, one experiment and a replay-mode viewer panel; no contract change, no GPU needed.
   Everything else is future work. See `docs/health_monitoring_plan.md` §0a.
+
+## Health config, provisional values, 2026-12-09 (filled by Claude at the user's instruction; owners to confirm)
+- **Status:** `config/health.yaml` has `provisional: true`. Development runs may use it;
+  `experiments/health_e1.py` refuses a reported run until each value below is confirmed by its
+  owner and the flag is set to false.
+- **grid_N = 256:** the main model's grid (CLAUDE.md §7.3).
+- **Sensors (13):** surface-mounted, so outer layers only. L1: a 3 × 3 grid at cells 42, 128, 213.
+  L4: a 2 × 2 grid at cells 85, 170, offset from L1's. The positions are the same on every board.
+  This is a monitoring layout, not one designed per board.
+- **sensor_noise_K = 0.1:** a TMP117-class digital sensor. TI's datasheet (SNOSD82D, found by web
+  search, not yet filed in `docs/refs/`) gives ±0.1 °C accuracy (−20 to 50 °C), ±0.3 °C over
+  −55 to 150 °C, 0.0078 °C resolution and ±1 LSB repeatability. Frame-to-frame noise is far below
+  0.1 K, so σ = 0.1 K is conservative. **Not modelled:** a fixed per-sensor offset (the accuracy
+  figure); assume it is removed at commissioning, and say so in the report.
+- **alpha = 0.05:** per-frame false-alarm level, a conventional choice for an alarm. It is not
+  the gate α of `frozen.yaml` (0.1, accepted-error level), which controls something else.
+- **score = max_whitened:** max_j ρ_j / σ (proposed earlier). The conformal guarantee holds for
+  any score.
+- **tau_v_K = 0.1:** CLAUDE.md §8.1's example and the level D1 judges H6 at.
+- **Severities:** via_array_degraded 0.25 (75 % of an array's vias lost), convection_fouled 0.7
+  (h down 30 %), chip_power_drift 1.2 (20 % more dissipation). These are engineering judgement,
+  UNVERIFIED (no source); the owners must confirm or replace them.
+- **Finding from a 256² development run (8 sampler boards, emulated μ, not reportable):** with this
+  sensor layout, via-array degradation at 0.25 was almost never detected. The other fault types
+  were detected on most frames. This is risk R3 of the plan (heat moving between layers barely
+  shows on a fixed surface grid). The layout decision should weigh it: for example, a sensor near
+  each via array would be a per-design layout.
