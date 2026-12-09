@@ -31,11 +31,12 @@ from dataclasses import dataclass
 import numpy as np
 import scipy.sparse as sp
 
+from certify.kappa import multigrid, positive_z
 from certify.pointwise import pointwise_bound
 from health.sensors import read
 
 __all__ = ["CertifiedReference", "certified_residual", "certify_reference", "conformal_p_value",
-           "frame_score"]
+           "conformal_p_values", "frame_score"]
 
 
 @dataclass(frozen=True)
@@ -46,18 +47,30 @@ class CertifiedReference:
     w: np.ndarray
 
 
-def certify_reference(A: sp.spmatrix, b: np.ndarray, x: np.ndarray) -> CertifiedReference:
+def certify_reference(A: sp.spmatrix, b: np.ndarray, x: np.ndarray, *,
+                      z_accel: str | None = None, z_iters: int = 3,
+                      w_accel: str | None = None, w_iters: int = 4) -> CertifiedReference:
     """x with its Lemma 2(c) bound (certify.pointwise.pointwise_bound, validity asserted there).
 
     A, b: the healthy board's system (W/K, W); x: an approximation of θ₀ of length 4N² (K), as
     accurate as the band needs (the bound is only as tight as x is good).
+    z_accel/z_iters: how z ≈ A⁻¹1 is built (certify.kappa.positive_z); w_accel/w_iters: how w₀ is
+    built (pointwise_bound). Defaults are §8.4's (3 and 4 V-cycles); on the 4-layer board E13
+    uses "cg" for both (docs/decisions.md, "kappa-hat z by AMG-CG", "pointwise w by AMG-CG").
+    Validity never depends on these: z > 0, Az > 0 and A w ≥ |r| are all checked.
+    Raises ValueError when no positive z is found (no certificate for this board).
     """
     x = np.asarray(x, dtype=np.float64).reshape(-1)
     n2 = x.size // 4
     n = math.isqrt(n2)
     if 4 * n * n != x.size:
         raise ValueError(f"x must have 4·N² entries, got {x.size}")
-    w = pointwise_bound(A, b, x)
+    ml = multigrid(A)
+    pz = positive_z(A, z_iters, ml, z_accel)
+    if pz is None:
+        raise ValueError(f"no z > 0 with Az > 0 after {z_iters} iterations (accel {z_accel}): "
+                         "no certified reference for this board; try z_accel='cg'")
+    w = pointwise_bound(A, b, x, n_vcycles=w_iters, ml=ml, z_and_Az=pz, accel=w_accel)
     return CertifiedReference(x=x.reshape(4, n, n), w=w.reshape(4, n, n))
 
 
@@ -111,3 +124,15 @@ def conformal_p_value(score: float, cal_scores: np.ndarray) -> float:
     if not np.all(np.isfinite(cal)):
         raise ValueError("cal_scores must be finite")
     return (1 + int(np.count_nonzero(cal >= score))) / (cal.size + 1)
+
+
+def conformal_p_values(scores: np.ndarray, cal_scores: np.ndarray) -> np.ndarray:
+    """conformal_p_value for many test scores at once (same formula, vectorised)."""
+    s = np.asarray(scores, dtype=np.float64).reshape(-1)
+    cal = np.sort(np.asarray(cal_scores, dtype=np.float64).reshape(-1))
+    if cal.size == 0:
+        raise ValueError("cal_scores is empty")
+    if not (np.all(np.isfinite(cal)) and np.all(np.isfinite(s))):
+        raise ValueError("scores and cal_scores must be finite")
+    n_ge = cal.size - np.searchsorted(cal, s, side="left")
+    return (1 + n_ge) / (cal.size + 1)
