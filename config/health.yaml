@@ -1,0 +1,20 @@
+# Health monitoring, reduced scope (docs/health_monitoring_plan.md §0a). Read by health/config.py.
+#
+# Every null is an OPEN DECISION (docs/decisions.md, "Health monitoring component"). Nothing here is
+# a default: health/config.load refuses to run until every null is filled in, and each value
+# needs a line in docs/decisions.md (CLAUDE.md §0 rules 1 and 2).
+#
+# Units: K for temperatures (rise above ambient), cells for sensor positions.
+health_config_version: "0"
+
+grid_N: null          # N at which the sensor cells below are given (256 for the main model)
+sensors: null         # list of [layer, y, x] cells (layer 0 = L1 ... 3 = L4; y 0 = S edge, x 0 = W)
+sensor_noise_K: null  # sensor noise sigma in K, from a sensor datasheet filed in docs/refs/
+alpha: null           # false-alarm level of the conformal detector, in (0, 1)
+score: null           # how rho is reduced to one number; proposed: "max_whitened" = max_j rho_j / sigma
+tau_v_K: null         # certified band of the healthy reference field (CLAUDE.md §8.1 gives "e.g. 0.1 K")
+
+severities:           # one severity per fault type for the experiment (health/faults.py)
+  via_array_degraded: null  # remaining fraction of the array's via density, in [0, 1)
+  convection_fouled: null   # factor on h_top, h_bot and the forced zone, in (0, 1)
+  chip_power_drift: null    # factor on the chip's power, > 1

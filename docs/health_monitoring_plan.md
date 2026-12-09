@@ -54,6 +54,22 @@ scalar.
 **Time:** about 1 to 1.5 weeks of calendar time once those are decided, so it can finish before the
 week-10 freeze (27 Dec).
 
+**Checklist (updated as work lands):**
+- [x] 1. Plan and reduced scope agreed
+- [x] 2. Fault injector F1/F3/F4/F5 + Lemma M tests (`health/faults.py`)
+- [x] 3. Certified residual + conformal p-value (`health/detect.py`)
+- [x] 4. `config/health.yaml` holding only the open decisions + validated loader (`health/config.py`)
+- [x] 5. Sensor model (`health/sensors.py`)
+- [x] 6. Detector pipeline: certified reference field, frame score, false-alarm test (`health/detect.py`)
+- [ ] 7. Candidate-fault isolation + Lemma M elimination (`health/isolate.py`)
+- [ ] 8. Experiment script HM1–HM3 + isolation accuracy, smoke-tested (`experiments/health_e1.py`)
+- [ ] 9. Replay JSON exporter for the viewer (`health/export.py`)
+- [ ] 10. Viewer health panel (G, `viewer/src/health.js`)
+- [x] 11. CLAUDE.md §3 and `docs/future_work.md` updated
+- [ ] 12. Team decisions filled into `config/health.yaml` (sensors, σ, severities, α, score, τ_v)
+- [ ] 13. Reported run on a tagged commit, figure with footer
+- [ ] 14. PR review by N and M, merge
+
 ---
 
 ## 1 · Literature review

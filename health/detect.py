@@ -12,17 +12,66 @@ quantile in gate/aci_audit.conformal_quantile (D8): with no ties, p ≤ α exact
 s > conformal_quantile(cal, α). The p-value form is the one in Bates et al., *Ann. Statist.* 2023
 (found by web search, not yet in CLAUDE.md §16 or docs/refs/; do not cite until it is added).
 
-The score that maps ρ to a scalar, the sensor model and α are open decisions (plan §3.2,
-config/health.yaml); they are not chosen here.
+Certified reference. Lemma 2(c) applied to μ itself is loose on the 4-layer board (E13; decision
+"pointwise w by AMG-CG"), far wider than a fault's signature. So the healthy reference is
+certified once per board, on a field refined from μ (for example PCG warm-started from μ until the
+certificate reaches τ_v, CLAUDE.md §8.4), and every sensor frame is then scored against it with no
+solve. certify_reference takes any such field and returns it with its pointwise bound w.
+
+frame_score uses the score "max_whitened" = max_j ρ_j / σ, a proposal (config/health.yaml
+`score`): the conformal guarantee holds for any score, and the score only affects detection power.
 """
 
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 import numpy as np
+import scipy.sparse as sp
 
-__all__ = ["certified_residual", "conformal_p_value"]
+from certify.pointwise import pointwise_bound
+from health.sensors import read
+
+__all__ = ["CertifiedReference", "certified_residual", "certify_reference", "conformal_p_value",
+           "frame_score"]
+
+
+@dataclass(frozen=True)
+class CertifiedReference:
+    """Healthy field x [4, N, N] (K) and w [4, N, N] (K) with |θ₀ − x| ≤ w in every cell."""
+
+    x: np.ndarray
+    w: np.ndarray
+
+
+def certify_reference(A: sp.spmatrix, b: np.ndarray, x: np.ndarray) -> CertifiedReference:
+    """x with its Lemma 2(c) bound (certify.pointwise.pointwise_bound, validity asserted there).
+
+    A, b: the healthy board's system (W/K, W); x: an approximation of θ₀ of length 4N² (K), as
+    accurate as the band needs (the bound is only as tight as x is good).
+    """
+    x = np.asarray(x, dtype=np.float64).reshape(-1)
+    n2 = x.size // 4
+    n = math.isqrt(n2)
+    if 4 * n * n != x.size:
+        raise ValueError(f"x must have 4·N² entries, got {x.size}")
+    w = pointwise_bound(A, b, x)
+    return CertifiedReference(x=x.reshape(4, n, n), w=w.reshape(4, n, n))
+
+
+def frame_score(y: np.ndarray, ref: CertifiedReference, cells: Sequence[tuple[int, int, int]],
+                sigma: float) -> float:
+    """max_j ρ_j / σ for one sensor frame y (K) against the certified reference (score
+    "max_whitened"). 0 when every reading lies inside the certified band."""
+    if not (isinstance(sigma, int | float) and math.isfinite(sigma) and sigma > 0):
+        raise ValueError(f"sigma must be a positive number of kelvin, got {sigma!r}")
+    y = np.asarray(y, dtype=np.float64).reshape(-1)
+    if y.size != len(cells):
+        raise ValueError(f"readings y has {y.size} values for {len(cells)} sensor cells")
+    rho = certified_residual(y, read(ref.x, cells), read(ref.w, cells))
+    return float(rho.max() / sigma)
 
 
 def _vector(name: str, v: np.ndarray) -> np.ndarray:
