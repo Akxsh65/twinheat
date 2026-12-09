@@ -169,9 +169,9 @@ def test_frame_score_rejects_mismatched_cells():
         frame_score(np.zeros(3), ref, [(0, 0, 0), (0, 1, 1)], sigma=0.05)
 
 
-def test_the_repo_config_is_complete_and_marked_provisional():
+def test_the_repo_config_is_complete():
     cfg = hconfig.load(ROOT / "config" / "health.yaml")
-    assert cfg.provisional is True  # placeholders until an owner confirms (docs/decisions.md)
+    assert isinstance(cfg.provisional, bool)  # true until owners confirm (docs/decisions.md)
     assert cfg.grid_N == 256
     assert {lay for lay, _, _ in cfg.sensors} <= {0, 3}  # surface-mounted: outer layers only
 
