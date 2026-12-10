@@ -13,8 +13,11 @@
 //                              viewer holds the record it sent in query / design (§10.3)
 //                 ?replay=<prefix>  proposer replay panel: plays <prefix>P1|P2|P3.json + .jsonl
 //                              (server/proposer_replay.py), e.g. ?replay=/demo/replay_
+//                 ?health=<url>  health monitor panel: plays a replay JSON written by
+//                              experiments/health_e1.py --replay-out, e.g. ?health=/demo/health_replay.json
 
 import { createDevOverlay } from "./devOverlay.js";
+import { createHealthPanel } from "./health.js";
 import { DEFAULT_LUT, LUT_NAMES } from "./lut.js";
 import { connect, createHandler, LayerTextures } from "./net.js";
 import { createProbe } from "./probe.js";
@@ -113,6 +116,16 @@ if (params.get("replay")) {
   createReplayPanel(replayEl, { handle, remember: (id, rec) => (records[id] = rec), prefix: params.get("replay") });
 } else {
   replayEl.remove();
+}
+
+// health monitor (?health=<url>): a simulated in-service board, no server needed
+const healthEl = document.getElementById("health");
+if (params.get("health")) {
+  createHealthPanel(healthEl, {
+    handle, remember: (id, rec) => (records[id] = rec), planes: view.planes, url: params.get("health"),
+  });
+} else {
+  healthEl.remove();
 }
 
 if (params.has("debug")) window.twinheat = { view, textures, handle }; // ?debug: console / screenshots

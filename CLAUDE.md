@@ -65,6 +65,7 @@ twinheat/
   config/spec_v1.yaml            # 64² development plate (§6)
   config/spec_v2.yaml            # 4-layer board (§7)
   config/design_task.yaml        # fixed parameters of the 36-dim design space (§17 open decision D2)
+  config/health.yaml             # health monitoring extension; nulls are open decisions (docs/health_monitoring_plan.md §0a)
   contracts/schemas/*.json       # §10, validated in Python and JS
   contracts/examples/            # 3 valid + 3 invalid examples per type
   twinheat/spec.py               # loads and validates the YAMLs
@@ -75,6 +76,7 @@ twinheat/
   gate/      base.py  scale.py  coin.py  aci_audit.py  certified_audit.py  multivalid.py  active_audit.py
              baselines.py (G0–G4)  proposers.py (P1–P4)  groups.py
   pipeline/  certify_batch.py (PyTorch reference)  certify.cu  scan.cu  gate_bridge.py
+  health/    faults.py  sensors.py  detect.py  config.py  isolate.py  export.py   (extension, proposed 2026-12-08)
   server/    app.py  iterate_stream.py  ws_mock_server.py  model_stub.py
   viewer/    src/ (Three.js, GLSL, WebXR)  study/  overlay/
   bench/     solver_bench.py  pipeline_bench.py  roofline.py  server_profile.py  particles_cuda.py  ddp_scaling.py  prelim/ (stop.js, cert.js)  results/  figs/

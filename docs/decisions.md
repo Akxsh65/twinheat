@@ -510,3 +510,63 @@ in a verdict.
 - **E14 scope:** traces are computed for the designs G5 audits at the frozen p (E14 replays only
   G5 at that p). G5's coin is label-independent (constant p), checked by computing the set from
   the coin alone and from the replay; one trace serves every ε_S of the sweep and both τ configs.
+
+## Health monitoring component, proposed 2026-12-08 (all three to confirm)
+- **Proposal:** add PCB health monitoring as an extension on its own tag (`v3.1-health`) and its
+  own frozen config, without touching E7–E16 or `frozen.yaml`. Plan and literature review:
+  `docs/health_monitoring_plan.md`. A new top-level package `health/` needs a CLAUDE.md §3 PR.
+- **Started (branch `m/health-week8`):** `health/faults.py` (F1, F3, F4, F5: only the faults
+  the v1.0 board record can already express, so no contract change) and `health/detect.py`
+  (certified residual, conformal p-value). Tests: `tests/test_health_faults.py`,
+  `tests/test_health_detect.py`.
+- **Lemma M (draft, N to check, CLAUDE.md §0 rule 9):** if A − A' is diagonal and ≥ 0, A' is a
+  nonsingular M-matrix, and b' ≥ b ≥ 0, then θ' ≥ θ in every cell. Hypotheses checked exactly
+  on assembled matrices for fan_off, convection_fouled, heat_sink_lost, chip_power_drift;
+  the conclusion is checked on direct solves. F1 (vias) changes off-diagonals and is excluded.
+- **Open, not decided here:** fault severity ranges; sensor count, layout, noise model (needs a
+  sensor datasheet in `docs/refs/`); the detection score that maps ρ to a scalar; alarm α;
+  whether powers are known telemetry or nuisance parameters; contracts v1.1 (`faults` field,
+  F2/F6, `sensor_frame` and `health` messages; three signatures); the power-net sampler change
+  for DC physics; whether the hardware decision of 2026-11-13 is reopened for a sensor rig.
+- **Owners:** N (faults, Lemma M, isolation), M (detection, sensors, models), G (viewer).
+- **Reduced scope (proposed the same day):** only faults F1/F3/F4/F5, detection, candidate-fault
+  isolation, one experiment and a replay-mode viewer panel; no contract change, no GPU needed.
+  Everything else is future work. See `docs/health_monitoring_plan.md` §0a.
+
+## Health config, provisional values, 2026-12-09 (filled by Claude at the user's instruction; owners to confirm)
+- **Status:** `config/health.yaml` has `provisional: true`. Development runs may use it;
+  `experiments/health_e1.py` refuses a reported run until each value below is confirmed by its
+  owner and the flag is set to false.
+- **grid_N = 256:** the main model's grid (CLAUDE.md §7.3).
+- **Sensors (13):** surface-mounted, so outer layers only. L1: a 3 × 3 grid at cells 42, 128, 213.
+  L4: a 2 × 2 grid at cells 85, 170, offset from L1's. The positions are the same on every board.
+  This is a monitoring layout, not one designed per board.
+- **sensor_noise_K = 0.1:** a TMP117-class digital sensor. TI's datasheet (SNOSD82D, found by web
+  search, not yet filed in `docs/refs/`) gives ±0.1 °C accuracy (−20 to 50 °C), ±0.3 °C over
+  −55 to 150 °C, 0.0078 °C resolution and ±1 LSB repeatability. Frame-to-frame noise is far below
+  0.1 K, so σ = 0.1 K is conservative. **Not modelled:** a fixed per-sensor offset (the accuracy
+  figure); assume it is removed at commissioning, and say so in the report.
+- **alpha = 0.05:** per-frame false-alarm level, a conventional choice for an alarm. It is not
+  the gate α of `frozen.yaml` (0.1, accepted-error level), which controls something else.
+- **score = max_whitened:** max_j ρ_j / σ (proposed earlier). The conformal guarantee holds for
+  any score.
+- **tau_v_K = 0.1:** CLAUDE.md §8.1's example and the level D1 judges H6 at.
+- **Severities:** via_array_degraded 0.25 (75 % of an array's vias lost), convection_fouled 0.7
+  (h down 30 %), chip_power_drift 1.2 (20 % more dissipation). These are engineering judgement,
+  UNVERIFIED (no source); the owners must confirm or replace them.
+- **Finding from a 256² development run (8 sampler boards, emulated μ, not reportable):** with this
+  sensor layout, via-array degradation at 0.25 was almost never detected. The other fault types
+  were detected on most frames. This is risk R3 of the plan (heat moving between layers barely
+  shows on a fixed surface grid). The layout decision should weigh it: for example, a sensor near
+  each via array would be a per-design layout.
+- **Addendum, same day (user's instruction): sensors under via arrays.** `via_array_sensors:
+  L4_centre` adds one L4 sensor directly under the centre of each via array
+  (`health.sensors.board_cells`; mm → cell by `data.raster.cell_of_point`, the one conversion
+  point, CLAUDE.md §0 rule 6). L4 because on L1 the array lies under the chip package. The layout
+  is now per board (fixed grid plus 0–4 sensors). Calibration and test boards are still i.i.d.
+  draws, so the conformal guarantee is unchanged. In the same 256² development run (not
+  reportable), via-array degradation was detected on a clear minority of frames instead of almost
+  none. It is still the hardest fault; the other fault types were unchanged.
+- **Confirmed 2026-12-09 by the team (N, M, G):** the values above stand; `provisional: false`.
+  Reported E1 settings: --n-cal 300 --frames 50 --seed 0 --workers 32, z and w0 by AMG-CG x60
+  (as E13), test split of dataset v1, FNO-ensemble μ (stage ft256).
