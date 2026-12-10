@@ -66,9 +66,11 @@ week-10 freeze (27 Dec).
 - [x] 9. Replay JSON exporter for the viewer (`health/export.py`)
 - [x] 10. Viewer health panel (`viewer/src/health.js`, written for G to review; not yet checked in a headset)
 - [x] 11. CLAUDE.md §3 and `docs/future_work.md` updated
-- [~] 12. `config/health.yaml` filled with **provisional** values (2026-12-09, decisions.md); owners to confirm and set `provisional: false`
+- [x] 12. `config/health.yaml` values confirmed by N, M, G and `provisional: false` (2026-12-09, decisions.md); tagged `v3.1-health` (6110bf5)
 - [x] 12a. Sensors under each via array (`via_array_sensors: L4_centre`, per-board layout)
-- [ ] 13. Reported run on a tagged commit, figure with footer
+- [ ] 13. Reported run on a tagged commit, figure with footer. Runbook: `bash experiments/health_e1_rvcse.sh` on rvcse
+  (checks out `v3.1-health` in its own worktree, predicts μ on GPU 2 or with `DEVICE=cpu`, smoke run, reported run,
+  bundle at `/media/rvcse22/CSERV/health_e1_results.tgz`, pushes `m/health-e1-results` if git can)
 - [ ] 14. PR review by N and M, merge
 
 ---
